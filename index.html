@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Manpower Data Portal</title>
+    <script type="module" crossorigin src="/index-DQU90eKR.js"></script>
+    <link rel="stylesheet" crossorigin href="/index-D9gyrYcx.css">
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <img src="/Innovatiview-logo-blue.png" alt="Innovatiview Logo" class="company-logo" onerror="this.style.display='none'; document.getElementById('fallback-title').style.display='block';">
+          <h2 id="fallback-title" style="display: none;">📊 Duplicate Face</h2>
+          <button id="theme-toggle" class="theme-toggle" title="Toggle Dark Mode">🌙</button>
+        </div>
+        <div class="sidebar-search">
+          <select id="sheet-type-filter" class="sheet-type-filter">
+            <option value="all">All Types</option>
+            <option value="bio">Only Biometric</option>
+            <option value="frisking">Only Frisking</option>
+            <option value="both">Frisking + Bio</option>
+          </select>
+          <input type="text" id="sheet-search" placeholder="Search sheets...">
+        </div>
+        <div class="sidebar-dropdown-container" style="padding: 0 10px 10px 10px;">
+          <select id="sheet-list" class="sheet-dropdown">
+            <option value="">Loading sheets...</option>
+          </select>
+        </div>
+        <div class="sidebar-footer">
+          <p>Managed by <strong>CAT AUDIT TEAM</strong></p>
+        </div>
+      </aside>
+      
+      <main class="main-content">
+        <header class="main-header">
+          <button id="mobile-menu-btn" class="mobile-menu-btn">☰</button>
+          <div class="header-titles">
+            <h1 id="current-sheet-title">Select a Sheet</h1>
+          </div>
+          <div class="data-actions">
+            <div id="record-count" class="record-count hidden"></div>
+            <div class="search-container">
+              <select id="status-filter" disabled>
+                <option value="">All Statuses</option>
+              </select>
+              <input type="text" id="data-search" placeholder="Search data..." disabled>
+            </div>
+            <div class="column-dropdown-container">
+              <button id="columns-btn" class="btn btn-secondary" disabled>Columns 👁️</button>
+              <div id="columns-dropdown" class="columns-dropdown hidden"></div>
+            </div>
+            <button id="whatsapp-btn" class="btn btn-secondary" style="color: #16a34a; border-color: #16a34a;" disabled>WhatsApp</button>
+            <button id="email-btn" class="btn btn-secondary" disabled>Email</button>
+            <button id="pdf-btn" class="btn btn-secondary" disabled>PDF</button>
+            <button id="download-btn" class="btn btn-primary" disabled>CSV</button>
+          </div>
+        </header>
+        
+        <div class="table-container">
+          <div id="loading-spinner" class="spinner-container hidden">
+            <div class="spinner"></div>
+            <p>Loading data...</p>
+          </div>
+          
+          <div class="table-wrapper hidden" id="table-wrapper">
+            <table id="data-table" class="data-table">
+              <thead id="table-head"></thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+          
+          <div id="empty-state" class="empty-state">
+            <div class="empty-icon">📁</div>
+            <h3>No data to display</h3>
+            <p>Please select a sheet from the sidebar.</p>
+          </div>
+        </div>
+      </main>
+      
+      <!-- Lightbox Modal -->
+      <div id="lightbox" class="lightbox hidden">
+        <span class="close-lightbox" id="close-lightbox">&times;</span>
+        <img id="lightbox-img" src="" alt="Zoomed Face" class="hidden">
+        <iframe id="lightbox-iframe" src="" class="hidden" frameborder="0"></iframe>
+      </div>
+    </div>
+  </body>
+</html>
