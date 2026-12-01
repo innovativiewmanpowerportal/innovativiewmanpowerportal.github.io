@@ -1,0 +1,12 @@
+# Netlify settings for the Manpower Data Portal.
+# No build step: the files in this folder are served as they are.
+[build]
+  publish = "."
+
+# Proxy Google Sheets through this site so the browser can read the sheet
+# without being blocked by Google's cross-origin (CORS) rules.
+[[redirects]]
+  from = "/api/google-sheets/*"
+  to = "https://docs.google.com/spreadsheets/d/:splat"
+  status = 200
+  force = true
