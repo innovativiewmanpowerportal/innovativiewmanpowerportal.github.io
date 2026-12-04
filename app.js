@@ -1,13 +1,20 @@
 // Manpower Data Portal
-// Reads project tabs from a Google Sheet (through the /api/google-sheets proxy
-// set up in netlify.toml) and shows each tab as a searchable, sortable table.
-
-const SPREADSHEET_ID = '1cq5EsqGeAT_0gj1t3HiBLpeR4TONata9efGtcDSYfas';
-const SHEET_API = `/api/google-sheets/${SPREADSHEET_ID}`;
+// After login, reads project tabs from the Google Sheet through the
+// /api/sheets/* Netlify Function and shows each tab as a searchable,
+// sortable table.
 
 const $ = (id) => document.getElementById(id);
 
 const els = {
+  loginScreen: $('login-screen'),
+  loginForm: $('login-form'),
+  loginUser: $('login-username'),
+  loginPass: $('login-password'),
+  loginError: $('login-error'),
+  loginBtn: $('login-btn'),
+  app: $('app'),
+  currentUser: $('current-user'),
+  logoutBtn: $('logout-btn'),
   sheetList: $('sheet-list'),
   sheetSearch: $('sheet-search'),
   sheetType: $('sheet-type-filter'),
@@ -49,6 +56,78 @@ const state = {
   sortDir: 'asc',
 };
 
+// ---------- login ----------
+
+class LoginRequiredError extends Error {}
+
+// fetch() for the data API: a 401 means the session ended, so show the login screen.
+async function apiFetch(url) {
+  const res = await fetch(url, { credentials: 'same-origin' });
+  if (res.status === 401) {
+    showLogin('Session khatam ho gaya, dobara login karein.');
+    throw new LoginRequiredError('Login required');
+  }
+  if (!res.ok) throw new Error(`Server error ${res.status}`);
+  return res;
+}
+
+function showLogin(message = '') {
+  els.app.classList.add('hidden');
+  els.loginScreen.classList.remove('hidden');
+  els.loginError.textContent = message;
+  els.loginError.classList.toggle('hidden', !message);
+  els.loginPass.value = '';
+  els.loginUser.focus();
+}
+
+function showApp(user) {
+  els.currentUser.textContent = user;
+  els.loginScreen.classList.add('hidden');
+  els.app.classList.remove('hidden');
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  els.loginBtn.disabled = true;
+  els.loginBtn.textContent = 'Checking...';
+  els.loginError.classList.add('hidden');
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: els.loginUser.value, password: els.loginPass.value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showLogin(data.error || 'Login nahi ho paaya');
+      return;
+    }
+    showApp(data.user);
+    await loadSheetList();
+  } catch {
+    showLogin('Server se connect nahi ho paaya. Internet check karein.');
+  } finally {
+    els.loginBtn.disabled = false;
+    els.loginBtn.textContent = 'Login';
+  }
+}
+
+async function handleLogout() {
+  await fetch('/api/logout', { method: 'POST' }).catch(() => {});
+  // Clear everything shown so the next person sees nothing.
+  state.sheets = [];
+  state.rows = [];
+  state.currentGid = null;
+  els.tableBody.replaceChildren();
+  els.tableHead.replaceChildren();
+  els.tableWrapper.classList.add('hidden');
+  els.recordCount.classList.add('hidden');
+  els.title.textContent = 'Select a Sheet';
+  showEmpty('No data to display', 'Please select a sheet from the sidebar.');
+  setDataControlsEnabled(false);
+  showLogin();
+}
+
 // ---------- startup ----------
 
 async function init() {
@@ -56,10 +135,20 @@ async function init() {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
   bindEvents();
-  await loadSheetList();
+
+  const res = await fetch('/api/me').catch(() => null);
+  if (res && res.ok) {
+    const { user } = await res.json();
+    showApp(user);
+    await loadSheetList();
+  } else {
+    showLogin();
+  }
 }
 
 function bindEvents() {
+  els.loginForm.addEventListener('submit', handleLogin);
+  els.logoutBtn.addEventListener('click', handleLogout);
   els.themeToggle.addEventListener('click', toggleTheme);
   els.sheetSearch.addEventListener('input', (e) => renderSheetList(e.target.value));
   els.sheetType.addEventListener('change', () => renderSheetList(els.sheetSearch.value));
@@ -111,8 +200,9 @@ function decodeJsString(s) {
 }
 
 async function loadSheetList() {
+  els.sheetList.innerHTML = '<option value="">Loading sheets...</option>';
   try {
-    const html = await (await fetch(`${SHEET_API}/htmlview`)).text();
+    const html = await (await apiFetch('/api/sheets/list')).text();
     const re = /items\.push\(\{name:\s*"([^"]+)",\s*pageUrl:[^,]+,\s*gid:\s*"([^"]+)"/g;
     state.sheets = [];
     let m;
@@ -122,6 +212,7 @@ async function loadSheetList() {
     if (state.sheets.length > 0) renderSheetList();
     else els.sheetList.innerHTML = '<option value="">Failed to load sheets.</option>';
   } catch (err) {
+    if (err instanceof LoginRequiredError) return;
     els.sheetList.innerHTML = '';
     els.sheetList.appendChild(new Option(`Error: ${err.message}`, ''));
   }
@@ -201,8 +292,8 @@ async function loadSheet(sheet) {
   setDataControlsEnabled(false);
 
   try {
-    const url = `${SHEET_API}/htmlview/sheet?headers=true&gid=${sheet.gid}`;
-    const html = await (await fetch(url)).text();
+    const url = `/api/sheets/tab?gid=${encodeURIComponent(sheet.gid)}`;
+    const html = await (await apiFetch(url)).text();
     const table = new DOMParser().parseFromString(html, 'text/html').querySelector('table.waffle');
     if (!table) throw new Error('No data table found in sheet.');
 
@@ -251,6 +342,7 @@ async function loadSheet(sheet) {
     renderTable();
   } catch (err) {
     els.spinner.classList.add('hidden');
+    if (err instanceof LoginRequiredError) return;
     showEmpty('Error loading sheet', err.message);
   }
 }

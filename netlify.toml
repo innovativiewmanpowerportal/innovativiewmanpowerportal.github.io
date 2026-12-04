@@ -1,12 +1,30 @@
 # Netlify settings for the Manpower Data Portal.
 # No build step: the files in this folder are served as they are.
+# Data and login run as Netlify Functions in netlify/functions
+# (they need the PORTAL_USERS, SESSION_SECRET and GOOGLE_SHEET_ID
+# environment variables, set in the Netlify dashboard).
 [build]
   publish = "."
 
-# Proxy Google Sheets through this site so the browser can read the sheet
-# without being blocked by Google's cross-origin (CORS) rules.
+[functions]
+  directory = "netlify/functions"
+
+# Don't serve the server code or tools as website files.
 [[redirects]]
-  from = "/api/google-sheets/*"
-  to = "https://docs.google.com/spreadsheets/d/:splat"
-  status = 200
+  from = "/netlify/*"
+  to = "/index.html"
+  status = 404
   force = true
+
+[[redirects]]
+  from = "/tools/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"

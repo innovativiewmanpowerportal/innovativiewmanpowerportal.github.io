@@ -427,3 +427,120 @@ body {
   color: #3b82f6;
   text-decoration: underline;
 }
+
+/* ---------- login ---------- */
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg-color);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--table-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 30px #0f172a14;
+}
+
+.login-logo {
+  max-width: 180px;
+  max-height: 48px;
+  object-fit: contain;
+  align-self: center;
+  margin-bottom: 8px;
+}
+
+[data-theme=dark] .login-logo {
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.login-card h1 {
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.login-subtitle {
+  text-align: center;
+  opacity: .7;
+  font-size: .9rem;
+  margin-bottom: 12px;
+}
+
+.login-card label {
+  font-size: .85rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.login-card input {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-color);
+  color: var(--text-color);
+  font-size: .95rem;
+}
+
+.login-card input:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+}
+
+.login-error {
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: .85rem;
+}
+
+.login-submit {
+  margin-top: 12px;
+  height: 42px;
+  font-size: 1rem;
+}
+
+.login-footer {
+  text-align: center;
+  font-size: .8rem;
+  opacity: .7;
+  margin-top: 12px;
+}
+
+.login-footer strong {
+  color: var(--primary-color);
+}
+
+.user-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.user-box span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-btn {
+  height: 30px;
+  padding: 0 10px;
+  font-size: .8rem;
+}
