@@ -48,3 +48,19 @@ Netlify → **Project configuration → Environment variables → Add a variable
 
 Hataya gaya user turant logout ho jaata hai.
 Sabko logout karna ho to `SESSION_SECRET` badal do.
+
+## 4. "Send to Sheet" (website ke badlav Google Sheet me bhejna)
+
+Iske liye Google ka ek "service account" chahiye (ek baar ka setup):
+
+1. https://console.cloud.google.com par ek project banao.
+2. **Google Sheets API** ko *Enable* karo.
+3. **IAM & Admin → Service Accounts → Create service account** (koi role nahi chahiye).
+4. Us account me **Keys → Add key → Create new key → JSON**. Ek `.json` file download hogi.
+5. PowerShell me: `python tools\google_key.py "C:\path\to\key.json"`
+6. Netlify me 2 settings banao: `GOOGLE_CLIENT_EMAIL` aur `GOOGLE_PRIVATE_KEY` (tool ka output).
+7. Google Sheet ko `GOOGLE_CLIENT_EMAIL` wale e-mail ke saath **Editor** bana ke share karo.
+8. Netlify → Deploys → Trigger deploy. Phir `.json` file delete kar do.
+
+Button dabane par sirf woh records likhe jaate hain jo website par badle gaye.
+Website ka "Pending" sheet me khali cell ke roop me likha jaata hai.

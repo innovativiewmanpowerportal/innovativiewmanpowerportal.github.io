@@ -33,6 +33,7 @@
     </div>
 
     <div id="app" class="hidden">
+      <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
           <img src="./Innovatiview-logo-blue.png" alt="Innovatiview Logo" class="company-logo" onerror="this.style.display='none'; document.getElementById('fallback-title').style.display='block';">
@@ -65,7 +66,7 @@
       
       <main class="main-content">
         <header class="main-header">
-          <button id="mobile-menu-btn" class="mobile-menu-btn">☰</button>
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" title="Projects menu" aria-label="Open projects menu">☰</button>
           <div class="header-titles">
             <h1 id="current-sheet-title">Select a Sheet</h1>
           </div>
@@ -82,6 +83,7 @@
               <div id="columns-dropdown" class="columns-dropdown hidden"></div>
             </div>
             <button id="history-btn" class="btn btn-secondary" title="Changes made on the website" disabled>History 🕘</button>
+            <button id="sync-btn" class="btn btn-secondary" title="Write website changes into the Google Sheet" disabled>Send to Sheet ⬆</button>
             <button id="whatsapp-btn" class="btn btn-secondary" style="color: #16a34a; border-color: #16a34a;" disabled>WhatsApp</button>
             <button id="email-btn" class="btn btn-secondary" disabled>Email</button>
             <button id="pdf-btn" class="btn btn-secondary" disabled>PDF</button>
@@ -112,7 +114,7 @@
           <div id="empty-state" class="empty-state">
             <div class="empty-icon">📁</div>
             <h3>No data to display</h3>
-            <p>Please select a sheet from the sidebar.</p>
+            <p>Please select a project from the menu.</p>
           </div>
         </div>
       </main>

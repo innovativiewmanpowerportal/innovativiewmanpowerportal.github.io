@@ -45,6 +45,7 @@ const els = {
   columnsBtn: $('columns-btn'),
   columnsDropdown: $('columns-dropdown'),
   historyBtn: $('history-btn'),
+  syncBtn: $('sync-btn'),
   whatsappBtn: $('whatsapp-btn'),
   emailBtn: $('email-btn'),
   pdfBtn: $('pdf-btn'),
@@ -69,7 +70,7 @@ const els = {
 
 // Buttons/inputs that only make sense once a sheet is loaded.
 const dataControls = [
-  els.statusFilter, els.dataSearch, els.columnsBtn, els.historyBtn,
+  els.statusFilter, els.dataSearch, els.columnsBtn, els.historyBtn, els.syncBtn,
   els.whatsappBtn, els.emailBtn, els.pdfBtn, els.csvBtn,
 ];
 
@@ -118,7 +119,7 @@ function toast(message, isError = false) {
   els.toast.classList.toggle('toast-error', isError);
   els.toast.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2500);
+  toastTimer = setTimeout(() => els.toast.classList.add('hidden'), Math.max(2500, message.length * 70));
 }
 
 // ---------- login ----------
@@ -191,7 +192,7 @@ async function handleLogout() {
   state.currentGid = null;
   resetMainArea();
   els.title.textContent = 'Select a Sheet';
-  showEmpty('No data to display', 'Please select a sheet from the sidebar.');
+  showEmpty('No data to display', 'Please select a project from the menu.');
   showLogin();
 }
 
@@ -222,9 +223,16 @@ function bindEvents() {
   els.sheetType.addEventListener('change', () => renderSheetList(els.sheetSearch.value));
   els.sheetList.addEventListener('change', (e) => {
     const sheet = state.sheets.find((s) => s.gid === e.target.value);
-    if (sheet) loadSheet(sheet);
+    if (sheet) {
+      closeMenu();
+      loadSheet(sheet);
+    }
   });
-  els.overviewBtn.addEventListener('click', showOverview);
+  els.overviewBtn.addEventListener('click', () => { closeMenu(); showOverview(); });
+
+  // Phone layout: the sidebar slides in from the left.
+  $('mobile-menu-btn').addEventListener('click', openMenu);
+  $('sidebar-backdrop').addEventListener('click', closeMenu);
 
   els.statusFilter.addEventListener('change', renderAll);
   els.dataSearch.addEventListener('input', renderAll);
@@ -245,7 +253,18 @@ function bindEvents() {
   els.compareNext.addEventListener('click', () => stepCompare(1));
   els.compareSave.addEventListener('click', saveCompare);
 
+  // Swipe left/right on phones to move between people.
+  let touchX = null;
+  els.compareFaces.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  els.compareFaces.addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) > 50) stepCompare(dx < 0 ? 1 : -1);
+  });
+
   els.historyBtn.addEventListener('click', openHistory);
+  els.syncBtn.addEventListener('click', sendToSheet);
   els.historyClose.addEventListener('click', closeHistory);
   els.history.addEventListener('click', (e) => { if (e.target === els.history) closeHistory(); });
 
@@ -266,6 +285,16 @@ function bindEvents() {
   els.pdfBtn.addEventListener('click', () => window.print());
   els.emailBtn.addEventListener('click', openEmail);
   els.whatsappBtn.addEventListener('click', openWhatsapp);
+}
+
+function openMenu() {
+  $('sidebar').classList.add('open');
+  $('sidebar-backdrop').classList.add('open');
+}
+
+function closeMenu() {
+  $('sidebar').classList.remove('open');
+  $('sidebar-backdrop').classList.remove('open');
 }
 
 function toggleTheme() {
@@ -504,6 +533,7 @@ async function loadSheet(sheet) {
     renderStatusFilter();
     renderColumnToggles();
     renderAll();
+    refreshSyncInfo();
   } catch (err) {
     els.spinner.classList.add('hidden');
     if (err instanceof LoginRequiredError) return;
@@ -856,6 +886,63 @@ async function saveCompare() {
     els.compareMsg.textContent = 'Saved ✓';
   } else {
     closeCompare();
+  }
+}
+
+// ---------- send to Google Sheet ----------
+
+async function refreshSyncInfo() {
+  const gid = state.currentGid;
+  try {
+    const res = await apiFetch(`/api/sheet-sync/status?gid=${encodeURIComponent(gid)}`);
+    const info = await res.json();
+    if (gid !== state.currentGid) return;
+    state.sync = info;
+    els.syncBtn.title = !info.configured
+      ? 'Google Sheet connection is not set up yet'
+      : info.last
+        ? `Last sent by ${info.last.by} · ${formatTime(info.last.at)}`
+        : 'Write website changes into the Google Sheet';
+  } catch {
+    // Button stays usable; sendToSheet reports any problem.
+  }
+}
+
+async function sendToSheet() {
+  if (state.sync && !state.sync.configured) {
+    alert('Google Sheet connection is not set up yet.\nAsk your admin to finish the Google setup.');
+    return;
+  }
+  const changed = state.rows.filter((r) => cellText(r[UPDATED_COL])).length;
+  if (changed === 0) {
+    toast('No website changes in this project to send.');
+    return;
+  }
+  const ok = confirm(
+    `Write ${changed} record(s) changed on the website into the Google Sheet?\n\n` +
+    'Deduction Status and Remark cells in the sheet will be overwritten for these records.',
+  );
+  if (!ok) return;
+
+  els.syncBtn.disabled = true;
+  els.syncBtn.textContent = 'Sending...';
+  try {
+    const res = await apiFetch('/api/sheet-sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gid: state.currentGid }),
+    });
+    const r = await res.json();
+    let msg = `Sheet updated: ${r.updated} changed, ${r.unchanged} already same`;
+    if (r.remarkColumnAdded) msg += ', "Remark" column added';
+    if (r.notFound.length) msg += `. Not found in sheet: ${r.notFound.join(', ')}`;
+    toast(msg, r.notFound.length > 0);
+    refreshSyncInfo();
+  } catch (err) {
+    if (!(err instanceof LoginRequiredError)) toast(`Could not send: ${err.message}`, true);
+  } finally {
+    els.syncBtn.disabled = false;
+    els.syncBtn.textContent = 'Send to Sheet ⬆';
   }
 }
 
