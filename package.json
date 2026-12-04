@@ -1,0 +1,9 @@
+{
+  "name": "manpower-portal",
+  "private": true,
+  "type": "module",
+  "description": "Manpower Data Portal (static site + Netlify Functions)",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

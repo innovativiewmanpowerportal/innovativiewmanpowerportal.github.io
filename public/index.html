@@ -52,6 +52,7 @@
           <select id="sheet-list" class="sheet-dropdown">
             <option value="">Loading sheets...</option>
           </select>
+          <button id="overview-btn" type="button" class="btn btn-secondary overview-btn">📊 All Projects Summary</button>
         </div>
         <div class="sidebar-footer">
           <div class="user-box">
@@ -80,6 +81,7 @@
               <button id="columns-btn" class="btn btn-secondary" disabled>Columns 👁️</button>
               <div id="columns-dropdown" class="columns-dropdown hidden"></div>
             </div>
+            <button id="history-btn" class="btn btn-secondary" title="Changes made on the website" disabled>History 🕘</button>
             <button id="whatsapp-btn" class="btn btn-secondary" style="color: #16a34a; border-color: #16a34a;" disabled>WhatsApp</button>
             <button id="email-btn" class="btn btn-secondary" disabled>Email</button>
             <button id="pdf-btn" class="btn btn-secondary" disabled>PDF</button>
@@ -92,7 +94,14 @@
             <div class="spinner"></div>
             <p>Loading data...</p>
           </div>
-          
+
+          <section id="dashboard" class="dashboard hidden" aria-label="Project summary">
+            <div id="stat-cards" class="stat-cards"></div>
+            <div id="centre-chart" class="centre-chart"></div>
+          </section>
+
+          <section id="overview" class="overview hidden" aria-label="All projects summary"></section>
+
           <div class="table-wrapper hidden" id="table-wrapper">
             <table id="data-table" class="data-table">
               <thead id="table-head"></thead>
@@ -114,6 +123,48 @@
         <img id="lightbox-img" src="" alt="Zoomed Face" class="hidden">
         <iframe id="lightbox-iframe" src="" class="hidden" frameborder="0"></iframe>
       </div>
+
+      <!-- Compare faces + edit status/remark -->
+      <div id="compare" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="compare-title">
+        <div class="modal-card compare-card">
+          <header class="modal-header">
+            <h2 id="compare-title"></h2>
+            <span id="compare-counter" class="compare-counter"></span>
+            <button id="compare-close" type="button" class="icon-btn close-btn" title="Close (Esc)">✕</button>
+          </header>
+          <div class="compare-body">
+            <button id="compare-prev" type="button" class="nav-btn" title="Previous (←)">‹</button>
+            <div id="compare-faces" class="compare-faces"></div>
+            <button id="compare-next" type="button" class="nav-btn" title="Next (→)">›</button>
+          </div>
+          <div class="compare-bottom">
+            <div id="compare-info" class="compare-info"></div>
+            <div class="compare-edit">
+              <label for="compare-status">Deduction Status</label>
+              <select id="compare-status" class="status-select"></select>
+              <label for="compare-remark">Remark</label>
+              <textarea id="compare-remark" rows="3" maxlength="500" placeholder="e.g. Informed vendor on 4 Dec"></textarea>
+              <div class="compare-actions">
+                <span id="compare-msg" class="compare-msg"></span>
+                <button id="compare-save" type="button" class="btn btn-primary">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Change history -->
+      <div id="history" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <div class="modal-card history-card">
+          <header class="modal-header">
+            <h2 id="history-title">Change history</h2>
+            <button id="history-close" type="button" class="icon-btn close-btn" title="Close (Esc)">✕</button>
+          </header>
+          <ul id="history-list" class="history-list"></ul>
+        </div>
+      </div>
+
+      <div id="toast" class="toast hidden" role="status"></div>
     </div>
   </body>
 </html>

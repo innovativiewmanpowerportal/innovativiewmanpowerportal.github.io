@@ -1,26 +1,13 @@
 # Netlify settings for the Manpower Data Portal.
-# No build step: the files in this folder are served as they are.
-# Data and login run as Netlify Functions in netlify/functions
+# Website files are in public/ and are served as they are (no build step).
+# Login, data and saved changes run as Netlify Functions in netlify/functions
 # (they need the PORTAL_USERS, SESSION_SECRET and GOOGLE_SHEET_ID
 # environment variables, set in the Netlify dashboard).
 [build]
-  publish = "."
+  publish = "public"
 
 [functions]
   directory = "netlify/functions"
-
-# Don't serve the server code or tools as website files.
-[[redirects]]
-  from = "/netlify/*"
-  to = "/index.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/tools/*"
-  to = "/index.html"
-  status = 404
-  force = true
 
 [[headers]]
   for = "/*"
