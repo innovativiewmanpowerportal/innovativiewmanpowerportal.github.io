@@ -57,8 +57,12 @@
         </div>
         <div class="sidebar-footer">
           <div class="user-box">
-            <span>👤 <strong id="current-user"></strong></span>
+            <span class="user-name">👤 <strong id="current-user"></strong> <span id="role-badge" class="role-badge"></span></span>
             <button id="logout-btn" class="btn btn-secondary logout-btn">Logout</button>
+          </div>
+          <div class="user-links">
+            <button id="password-btn" type="button" class="btn btn-secondary btn-sm">🔑 Change password</button>
+            <button id="users-btn" type="button" class="btn btn-secondary btn-sm admin-only">👥 Users</button>
           </div>
           <p>Managed by <strong>CAT AUDIT TEAM</strong></p>
         </div>
@@ -83,7 +87,7 @@
               <div id="columns-dropdown" class="columns-dropdown hidden"></div>
             </div>
             <button id="history-btn" class="btn btn-secondary" title="Changes made on the website" disabled>History 🕘</button>
-            <button id="sync-btn" class="btn btn-secondary" title="Write website changes into the Google Sheet" disabled>Send to Sheet ⬆</button>
+            <button id="sync-btn" class="btn btn-secondary admin-only" title="Write website changes into the Google Sheet" disabled>Send to Sheet ⬆</button>
             <button id="whatsapp-btn" class="btn btn-secondary" style="color: #16a34a; border-color: #16a34a;" disabled>WhatsApp</button>
             <button id="email-btn" class="btn btn-secondary" disabled>Email</button>
             <button id="pdf-btn" class="btn btn-secondary" disabled>PDF</button>
@@ -163,6 +167,76 @@
             <button id="history-close" type="button" class="icon-btn close-btn" title="Close (Esc)">✕</button>
           </header>
           <ul id="history-list" class="history-list"></ul>
+        </div>
+      </div>
+
+      <!-- Users (admin only) -->
+      <div id="users" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="users-title">
+        <div class="modal-card users-card">
+          <header class="modal-header">
+            <h2 id="users-title">👥 Users</h2>
+            <button id="users-close" type="button" class="icon-btn close-btn" title="Close (Esc)">✕</button>
+          </header>
+          <div class="modal-body">
+            <ul class="role-help">
+              <li><span class="role-badge role-admin">Admin</span> Everything + Send to Sheet + manage users</li>
+              <li><span class="role-badge role-editor">Editor</span> Can change status and remarks</li>
+              <li><span class="role-badge role-viewer">Viewer</span> Can only view</li>
+            </ul>
+            <ul id="users-list" class="users-list"></ul>
+
+            <h3 class="form-title">➕ Add a new user</h3>
+            <form id="user-add-form" class="stack-form" autocomplete="off">
+              <label>Username
+                <input name="name" type="text" required minlength="2" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,31}"
+                  title="2-32 characters: letters, numbers, dot, dash or underscore" autocomplete="off">
+              </label>
+              <label>Password (at least 8 characters)
+                <span class="pass-wrap">
+                  <input id="new-user-pass" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+                  <button type="button" class="icon-btn" data-show-pass="new-user-pass" title="Show / hide">👁</button>
+                </span>
+              </label>
+              <label>Password again
+                <input name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+              </label>
+              <label>Role
+                <select name="role" class="role-select">
+                  <option value="editor">Editor</option>
+                  <option value="viewer">Viewer</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </label>
+              <p id="user-add-msg" class="form-msg"></p>
+              <button type="submit" class="btn btn-primary">Add user</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Change own password -->
+      <div id="password" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="password-title">
+        <div class="modal-card password-card">
+          <header class="modal-header">
+            <h2 id="password-title">🔑 Change password</h2>
+            <button id="password-close" type="button" class="icon-btn close-btn" title="Close (Esc)">✕</button>
+          </header>
+          <form id="password-form" class="stack-form modal-body">
+            <label>Current password
+              <input name="current" type="password" required autocomplete="current-password">
+            </label>
+            <label>New password (at least 8 characters)
+              <span class="pass-wrap">
+                <input id="my-new-pass" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+                <button type="button" class="icon-btn" data-show-pass="my-new-pass" title="Show / hide">👁</button>
+              </span>
+            </label>
+            <label>New password again
+              <input name="confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+            </label>
+            <p id="password-msg" class="form-msg"></p>
+            <button type="submit" class="btn btn-primary">Change password</button>
+          </form>
         </div>
       </div>
 

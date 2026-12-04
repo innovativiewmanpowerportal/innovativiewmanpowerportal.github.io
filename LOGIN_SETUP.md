@@ -64,3 +64,25 @@ Iske liye Google ka ek "service account" chahiye (ek baar ka setup):
 
 Button dabane par sirf woh records likhe jaate hain jo website par badle gaye.
 Website ka "Pending" sheet me khali cell ke roop me likha jaata hai.
+
+## 5. Users page aur roles (website ke andar)
+
+Admin login karke menu me **👥 Users** kholo. Wahan:
+
+- **Naya user**: username, password (kam se kam 8 akshar) aur role chuno, phir **Add user**.
+- **Role badalna**: user ke saamne wala dropdown badlo. Turant lagu hota hai.
+- **🔑 Reset password**: user password bhool jaaye to naya password set karo aur use khud bata do.
+- **🗑 Remove**: user turant logout ho jaata hai.
+
+| Role   | Kya kar sakta hai                                  |
+|--------|----------------------------------------------------|
+| Admin  | Sab kuch + Send to Sheet + users sambhalna          |
+| Editor | Status aur Remark badalna                           |
+| Viewer | Sirf dekhna                                         |
+
+Har user menu me **🔑 Change password** se apna password khud badal sakta hai.
+Password badalte hi doosre devices par woh user logout ho jaata hai.
+
+**Main admin** wahi hain jo `PORTAL_USERS` (Netlify) me hain. Unhe website se hataya
+ya badla nahi ja sakta. Agar main admin apna website wala password bhool jaaye, to
+section 3 wala purana tareeka (naya `PORTAL_USERS` + Trigger deploy) hamesha kaam karta hai.

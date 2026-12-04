@@ -6,7 +6,7 @@
 // Website "Pending" is written as an empty cell, matching how the sheet
 // already marks pending rows.
 
-import { json, sessionUser } from '../lib/auth.mjs';
+import { hasRole, json, requireUser } from '../lib/auth.mjs';
 import { getAuditStore } from '../lib/store.mjs';
 import { columnLetter, googleConfigured, quoteTab, serviceAccountEmail, sheetsApi } from '../lib/google.mjs';
 
@@ -80,8 +80,8 @@ export function planSync(values, records) {
 }
 
 export default async (req) => {
-  const user = sessionUser(req);
-  if (!user) return json({ error: 'Login required' }, 401);
+  const user = await requireUser(req, 'viewer');
+  if (user instanceof Response) return user;
   const store = await getAuditStore();
   const url = new URL(req.url);
 
@@ -91,6 +91,7 @@ export default async (req) => {
     return json({ configured: googleConfigured(), email: serviceAccountEmail(), last });
   }
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (!hasRole(user, 'admin')) return json({ error: 'Only admins can send changes to the Google Sheet' }, 403);
   if (!googleConfigured()) {
     return json({ error: 'Google Sheet connection is not set up yet.' }, 503);
   }
@@ -128,7 +129,7 @@ export default async (req) => {
       notFound: plan.notFound,
       remarkColumnAdded: plan.remarkColumnAdded,
     };
-    await store.set(`sync/${gid}`, { ...result, by: user, at: new Date().toISOString() });
+    await store.set(`sync/${gid}`, { ...result, by: user.name, at: new Date().toISOString() });
     return json(result);
   } catch (err) {
     return json({ error: err.message }, 502);

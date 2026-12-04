@@ -62,6 +62,18 @@ const els = {
   comparePrev: $('compare-prev'),
   compareNext: $('compare-next'),
   compareClose: $('compare-close'),
+  roleBadge: $('role-badge'),
+  usersBtn: $('users-btn'),
+  passwordBtn: $('password-btn'),
+  users: $('users'),
+  usersList: $('users-list'),
+  usersClose: $('users-close'),
+  userAddForm: $('user-add-form'),
+  userAddMsg: $('user-add-msg'),
+  password: $('password'),
+  passwordForm: $('password-form'),
+  passwordMsg: $('password-msg'),
+  passwordClose: $('password-close'),
   history: $('history'),
   historyList: $('history-list'),
   historyClose: $('history-close'),
@@ -85,7 +97,12 @@ const state = {
   sortDir: 'asc',
   viewRows: [],          // rows currently shown (filtered + sorted)
   compareIndex: -1,
+  user: null,
+  role: 'viewer',        // admin | editor | viewer (from /api/me)
 };
+
+const ROLE_LABELS = { admin: 'Admin', editor: 'Editor', viewer: 'Viewer' };
+const canEdit = () => state.role === 'admin' || state.role === 'editor';
 
 // ---------- small helpers ----------
 
@@ -143,6 +160,8 @@ async function apiFetch(url, options = {}) {
 function showLogin(message = '') {
   closeCompare();
   closeHistory();
+  closeModal(els.users);
+  closeModal(els.password);
   els.app.classList.add('hidden');
   els.loginScreen.classList.remove('hidden');
   els.loginError.textContent = message;
@@ -151,8 +170,14 @@ function showLogin(message = '') {
   els.loginUser.focus();
 }
 
-function showApp(user) {
+function showApp(user, role = 'viewer') {
+  state.user = user;
+  state.role = role;
   els.currentUser.textContent = user;
+  els.roleBadge.textContent = ROLE_LABELS[role] || role;
+  els.roleBadge.className = `role-badge role-${role}`;
+  document.body.classList.remove('role-admin', 'role-editor', 'role-viewer');
+  document.body.classList.add(`role-${role}`);
   els.loginScreen.classList.add('hidden');
   els.app.classList.remove('hidden');
 }
@@ -173,7 +198,7 @@ async function handleLogin(e) {
       showLogin(data.error || 'Login failed. Please try again.');
       return;
     }
-    showApp(data.user);
+    showApp(data.user, data.role);
     await loadSheetList();
   } catch {
     showLogin('Could not reach the server. Please check your internet connection.');
@@ -206,8 +231,8 @@ async function init() {
 
   const res = await fetch('/api/me').catch(() => null);
   if (res && res.ok) {
-    const { user } = await res.json();
-    showApp(user);
+    const { user, role } = await res.json();
+    showApp(user, role);
     await loadSheetList();
   } else {
     showLogin();
@@ -263,6 +288,22 @@ function bindEvents() {
     if (Math.abs(dx) > 50) stepCompare(dx < 0 ? 1 : -1);
   });
 
+  els.usersBtn.addEventListener('click', () => { closeMenu(); openUsers(); });
+  els.usersClose.addEventListener('click', () => closeModal(els.users));
+  els.users.addEventListener('click', (e) => { if (e.target === els.users) closeModal(els.users); });
+  els.userAddForm.addEventListener('submit', addUser);
+  els.passwordBtn.addEventListener('click', () => { closeMenu(); openPassword(); });
+  els.passwordClose.addEventListener('click', () => closeModal(els.password));
+  els.password.addEventListener('click', (e) => { if (e.target === els.password) closeModal(els.password); });
+  els.passwordForm.addEventListener('submit', changePassword);
+  for (const btn of document.querySelectorAll('[data-show-pass]')) {
+    btn.addEventListener('click', () => {
+      const input = $(btn.dataset.showPass);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    });
+  }
+
   els.historyBtn.addEventListener('click', openHistory);
   els.syncBtn.addEventListener('click', sendToSheet);
   els.historyClose.addEventListener('click', closeHistory);
@@ -271,7 +312,7 @@ function bindEvents() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!els.lightbox.classList.contains('hidden')) closeLightbox();
-      else { closeCompare(); closeHistory(); }
+      else { closeCompare(); closeHistory(); closeModal(els.users); closeModal(els.password); }
       return;
     }
     const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
@@ -727,7 +768,7 @@ function renderRemarkCell(row, index) {
   const text = cellText(row[REMARK_COL]);
   return el('div', { class: 'remark-cell' },
     el('span', { class: text ? 'remark-text' : 'remark-empty', textContent: text || '—', title: text }),
-    el('button', {
+    !canEdit() ? null : el('button', {
       type: 'button',
       class: 'icon-btn',
       title: 'Add / edit remark',
@@ -738,6 +779,9 @@ function renderRemarkCell(row, index) {
 
 function renderCell(cell, row, index) {
   if (cell.type === 'status') {
+    if (!canEdit()) {
+      return el('span', { class: `status-pill status-${slug(cell.value)}`, textContent: cell.value || 'Pending' });
+    }
     return statusSelect(cell.value, async (e) => {
       const ok = await saveRecord(row, { status: e.target.value });
       if (!ok) e.target.value = cellText(row[state.cols.status]);
@@ -861,10 +905,15 @@ function renderCompare() {
   const current = cellText(row[cols.status]);
   els.compareStatus.replaceChildren(...unique([...STATUSES, current]).map((v) => new Option(v, v, false, v === current)));
   els.compareRemark.value = cellText(row[REMARK_COL]);
-  els.compareMsg.textContent = '';
+  const editable = canEdit();
+  els.compareStatus.disabled = !editable;
+  els.compareRemark.readOnly = !editable;
+  els.compareSave.classList.toggle('hidden', !editable);
+  els.compareMsg.textContent = editable ? '' : 'View only';
 }
 
 async function saveCompare() {
+  if (!canEdit()) return;
   const row = state.viewRows[state.compareIndex];
   if (!row) return;
   const changes = {};
@@ -909,6 +958,7 @@ async function refreshSyncInfo() {
 }
 
 async function sendToSheet() {
+  if (state.role !== 'admin') return;
   if (state.sync && !state.sync.configured) {
     alert('Google Sheet connection is not set up yet.\nAsk your admin to finish the Google setup.');
     return;
@@ -943,6 +993,172 @@ async function sendToSheet() {
   } finally {
     els.syncBtn.disabled = false;
     els.syncBtn.textContent = 'Send to Sheet ⬆';
+  }
+}
+
+// ---------- users (admin) and change password ----------
+
+function openModal(modal) {
+  modal.classList.remove('hidden');
+}
+
+function closeModal(modal) {
+  if (!modal) return;
+  modal.classList.add('hidden');
+  for (const f of modal.querySelectorAll('form')) f.reset();
+  for (const m of modal.querySelectorAll('.form-msg')) { m.textContent = ''; m.className = 'form-msg'; }
+}
+
+function formMessage(node, text, ok = false) {
+  node.textContent = text;
+  node.className = `form-msg ${ok ? 'form-ok' : 'form-error'}`;
+}
+
+async function postJson(url, body) {
+  const res = await apiFetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+function roleSelect(current, onChange) {
+  const select = el('select', { class: 'role-select', on: onChange ? { change: onChange } : undefined });
+  for (const r of ['admin', 'editor', 'viewer']) select.appendChild(new Option(ROLE_LABELS[r], r, false, r === current));
+  return select;
+}
+
+async function openUsers() {
+  if (state.role !== 'admin') return;
+  openModal(els.users);
+  els.usersList.replaceChildren(el('p', { class: 'remark-empty', textContent: 'Loading...' }));
+  try {
+    const res = await apiFetch('/api/users');
+    renderUsers((await res.json()).users);
+  } catch (err) {
+    if (!(err instanceof LoginRequiredError)) {
+      els.usersList.replaceChildren(el('p', { class: 'login-error', textContent: err.message }));
+    }
+  }
+}
+
+async function userAction(body, okMessage) {
+  try {
+    const data = await postJson('/api/users', body);
+    renderUsers(data.users);
+    toast(okMessage);
+    return true;
+  } catch (err) {
+    if (!(err instanceof LoginRequiredError)) toast(err.message, true);
+    return false;
+  }
+}
+
+function renderUsers(users) {
+  const rows = users.map((u) => {
+    const isMe = u.name === state.user;
+    const locked = u.main || isMe;
+    const info = u.main
+      ? 'Main admin (Netlify settings)'
+      : u.createdBy ? `Added by ${u.createdBy} · ${formatTime(u.createdAt)}` : '';
+
+    const role = locked
+      ? el('span', { class: `role-badge role-${u.role}`, textContent: ROLE_LABELS[u.role] })
+      : roleSelect(u.role, async (e) => {
+        const ok = await userAction({ action: 'role', name: u.name, role: e.target.value },
+          `${u.name} is now ${ROLE_LABELS[e.target.value]}`);
+        if (!ok) e.target.value = u.role;
+      });
+
+    const actions = el('div', { class: 'user-actions' });
+    if (isMe) {
+      actions.append(el('span', { class: 'remark-empty', textContent: 'You' }));
+    } else if (!u.main) {
+      const resetBox = el('form', { class: 'reset-box hidden' },
+        el('input', { type: 'password', placeholder: 'New password', minLength: 8, required: true, autocomplete: 'new-password' }),
+        el('button', { type: 'submit', class: 'btn btn-primary btn-sm', textContent: 'Save' }));
+      resetBox.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = resetBox.querySelector('input');
+        await userAction({ action: 'reset', name: u.name, password: input.value },
+          `New password set for ${u.name}. Tell them in person.`);
+      });
+      actions.append(
+        el('button', {
+          type: 'button', class: 'btn btn-secondary btn-sm', textContent: '🔑 Reset password',
+          on: { click: () => { resetBox.classList.toggle('hidden'); resetBox.querySelector('input').focus(); } },
+        }),
+        el('button', {
+          type: 'button', class: 'btn btn-danger btn-sm', textContent: '🗑 Remove',
+          on: {
+            click: () => {
+              if (confirm(`Remove user "${u.name}"?\nThey will be logged out and cannot log in again.`)) {
+                userAction({ action: 'remove', name: u.name }, `${u.name} removed`);
+              }
+            },
+          },
+        }),
+        resetBox,
+      );
+    }
+    return el('li', { class: 'user-row' },
+      el('div', { class: 'user-main' },
+        el('strong', { textContent: u.name }),
+        el('span', { class: 'history-meta', textContent: info })),
+      role,
+      actions);
+  });
+  els.usersList.replaceChildren(...rows);
+}
+
+async function addUser(e) {
+  e.preventDefault();
+  const form = els.userAddForm;
+  const name = form.elements.name.value.trim().toLowerCase();
+  const password = form.elements.password.value;
+  const role = form.elements.role.value;
+  if (password !== form.elements.confirm.value) {
+    formMessage(els.userAddMsg, 'The two passwords do not match.');
+    return;
+  }
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    const data = await postJson('/api/users', { action: 'add', name, password, role });
+    renderUsers(data.users);
+    form.reset();
+    formMessage(els.userAddMsg, `User "${name}" added as ${ROLE_LABELS[role]}. Tell them the password in person.`, true);
+  } catch (err) {
+    if (!(err instanceof LoginRequiredError)) formMessage(els.userAddMsg, err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function openPassword() {
+  openModal(els.password);
+  els.passwordForm.elements.current.focus();
+}
+
+async function changePassword(e) {
+  e.preventDefault();
+  const f = els.passwordForm.elements;
+  if (f.password.value !== f.confirm.value) {
+    formMessage(els.passwordMsg, 'The two new passwords do not match.');
+    return;
+  }
+  const btn = els.passwordForm.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    // A wrong current password is a 400, not a 401, so apiFetch won't log us out.
+    await postJson('/api/password', { current: f.current.value, password: f.password.value });
+    closeModal(els.password);
+    toast('Password changed ✓  Other devices are logged out.');
+  } catch (err) {
+    if (!(err instanceof LoginRequiredError)) formMessage(els.passwordMsg, err.message);
+  } finally {
+    btn.disabled = false;
   }
 }
 

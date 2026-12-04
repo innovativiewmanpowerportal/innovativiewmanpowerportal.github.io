@@ -8,7 +8,7 @@
 //   log/<gid>/<time>-<random>     one entry per change (never overwritten)
 
 import { randomBytes } from 'node:crypto';
-import { json, sessionUser } from '../lib/auth.mjs';
+import { json, requireUser } from '../lib/auth.mjs';
 import { getAuditStore } from '../lib/store.mjs';
 
 export const STATUSES = ['Pending', 'DONE', 'Not Duplicate'];
@@ -19,8 +19,8 @@ const validGid = (gid) => /^\d{1,15}$/.test(gid || '');
 const validPerson = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
 
 export default async (req) => {
-  const user = sessionUser(req);
-  if (!user) return json({ error: 'Login required' }, 401);
+  const user = await requireUser(req, 'viewer');
+  if (user instanceof Response) return user;
 
   const url = new URL(req.url);
   const store = await getAuditStore();
@@ -38,6 +38,7 @@ export default async (req) => {
   }
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (user.role === 'viewer') return json({ error: 'Viewers cannot change records' }, 403);
 
   let body;
   try {
@@ -63,14 +64,14 @@ export default async (req) => {
   const records = (await store.get(key)) || {};
   const before = records[personId] || {};
   const now = new Date().toISOString();
-  const after = { ...before, ...changes, updatedBy: user, updatedAt: now };
+  const after = { ...before, ...changes, updatedBy: user.name, updatedAt: now };
   records[personId] = after;
   await store.set(key, records);
 
   for (const [field, to] of Object.entries(changes)) {
     if ((before[field] ?? '') === to) continue;
     const logKey = `log/${gid}/${now}-${randomBytes(4).toString('hex')}`;
-    await store.set(logKey, { personId, field, from: before[field] ?? '', to, by: user, at: now });
+    await store.set(logKey, { personId, field, from: before[field] ?? '', to, by: user.name, at: now });
   }
   return json({ record: after });
 };

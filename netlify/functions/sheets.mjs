@@ -8,7 +8,7 @@ import { json, sessionUser } from '../lib/auth.mjs';
 const GOOGLE = 'https://docs.google.com/spreadsheets/d';
 
 export default async (req) => {
-  if (!sessionUser(req)) return json({ error: 'Login required' }, 401);
+  if (!(await sessionUser(req))) return json({ error: 'Login required' }, 401);
 
   const sheetId = process.env.GOOGLE_SHEET_ID;
   if (!sheetId) return json({ error: 'GOOGLE_SHEET_ID is not set' }, 500);
