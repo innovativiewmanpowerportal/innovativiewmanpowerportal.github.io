@@ -14,7 +14,7 @@ export default async (req) => {
   if (!user) {
     // Small pause makes password guessing slower.
     await new Promise((r) => setTimeout(r, 700));
-    return json({ error: 'Username ya password galat hai' }, 401);
+    return json({ error: 'Incorrect username or password' }, 401);
   }
   return json({ user }, 200, { 'Set-Cookie': makeSessionCookie(user) });
 };

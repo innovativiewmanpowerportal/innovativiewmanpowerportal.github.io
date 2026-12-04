@@ -64,7 +64,7 @@ class LoginRequiredError extends Error {}
 async function apiFetch(url) {
   const res = await fetch(url, { credentials: 'same-origin' });
   if (res.status === 401) {
-    showLogin('Session khatam ho gaya, dobara login karein.');
+    showLogin('Your session has expired. Please log in again.');
     throw new LoginRequiredError('Login required');
   }
   if (!res.ok) throw new Error(`Server error ${res.status}`);
@@ -99,13 +99,13 @@ async function handleLogin(e) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      showLogin(data.error || 'Login nahi ho paaya');
+      showLogin(data.error || 'Login failed. Please try again.');
       return;
     }
     showApp(data.user);
     await loadSheetList();
   } catch {
-    showLogin('Server se connect nahi ho paaya. Internet check karein.');
+    showLogin('Could not reach the server. Please check your internet connection.');
   } finally {
     els.loginBtn.disabled = false;
     els.loginBtn.textContent = 'Login';
