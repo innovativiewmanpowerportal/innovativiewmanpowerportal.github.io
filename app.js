@@ -148,6 +148,7 @@ async function init() {
 
 function bindEvents() {
   els.loginForm.addEventListener('submit', handleLogin);
+  $('forgot-btn').addEventListener('click', () => $('forgot-help').classList.toggle('hidden'));
   els.logoutBtn.addEventListener('click', handleLogout);
   els.themeToggle.addEventListener('click', toggleTheme);
   els.sheetSearch.addEventListener('input', (e) => renderSheetList(e.target.value));
